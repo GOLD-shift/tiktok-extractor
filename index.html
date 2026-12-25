@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok Extractor</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#141822; --panel2:#1a2030; --border:#252c3f;
+    --text:#e8ecf4; --muted:#8b93a7; --accent:#22d3ee; --accent2:#e11d74;
+    --ok:#34d399; --err:#f87171; --chip:#1e2637;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{background:linear-gradient(160deg,#0b0d12 0%,#0e1220 60%,#12101e 100%); min-height:100vh;
+       color:var(--text); font-family:'Segoe UI',system-ui,-apple-system,sans-serif; padding-bottom:80px}
+  .wrap{max-width:860px; margin:0 auto; padding:24px 16px}
+  header{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px}
+  .logo{display:flex; align-items:center; gap:12px}
+  .logo .ic{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent2),#7c3aed 60%,var(--accent));
+            display:flex;align-items:center;justify-content:center;font-size:22px}
+  h1{font-size:1.35rem; font-weight:700; letter-spacing:.3px}
+  h1 span{background:linear-gradient(90deg,var(--accent),#a78bfa); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sub{color:var(--muted); font-size:.8rem; margin-top:2px}
+  .gear{background:var(--panel); border:1px solid var(--border); color:var(--muted); border-radius:10px;
+        padding:9px 14px; cursor:pointer; font-size:.85rem; transition:.2s}
+  .gear:hover{color:var(--text); border-color:var(--accent)}
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:18px}
+  label{display:block; font-size:.8rem; color:var(--muted); margin-bottom:6px; font-weight:600; text-transform:uppercase; letter-spacing:.5px}
+  input[type=text], input[type=password], textarea{
+    width:100%; background:var(--panel2); border:1px solid var(--border); border-radius:10px;
+    color:var(--text); padding:12px 14px; font-size:.95rem; font-family:inherit; outline:none; transition:.2s}
+  input:focus, textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical; min-height:64px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 14px}
+  .chip{background:var(--chip); border:1px solid var(--border); color:var(--text); border-radius:999px;
+        padding:9px 15px; font-size:.85rem; cursor:pointer; transition:.15s; user-select:none}
+  .chip:hover{border-color:var(--accent)}
+  .chip.active{background:linear-gradient(90deg,rgba(34,211,238,.18),rgba(167,139,250,.18)); border-color:var(--accent); color:#fff}
+  .btn{width:100%; background:linear-gradient(90deg,var(--accent2),#7c3aed); color:#fff; border:none; border-radius:12px;
+       padding:14px; font-size:1rem; font-weight:700; cursor:pointer; margin-top:14px; transition:.2s; font-family:inherit}
+  .btn:hover{filter:brightness(1.15)}
+  .btn:disabled{opacity:.5; cursor:not-allowed}
+  .btn2{background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:9px;
+        padding:7px 13px; font-size:.8rem; cursor:pointer; transition:.15s; font-family:inherit}
+  .btn2:hover{border-color:var(--accent)}
+  .btn2.danger:hover{border-color:var(--err); color:var(--err)}
+  /* microfon dictare */
+  .mic{background:var(--panel2); border:1px solid var(--border); color:var(--muted); border-radius:9px;
+       padding:6px 12px; font-size:.78rem; font-weight:600; cursor:pointer; transition:.15s; font-family:inherit;
+       display:inline-flex; align-items:center; gap:6px; white-space:nowrap}
+  .mic:hover{border-color:var(--accent); color:var(--text)}
+  .mic.rec{border-color:var(--err); color:#fff; background:rgba(248,113,113,.15)}
+  .mic.rec .dotmic{width:9px;height:9px;border-radius:50%;background:var(--err); animation:pulse 1s infinite}
+  .mic .dotmic{display:none}
+  .mic.rec .dotmic{display:inline-block}
+  /* progres / coadă de joburi */
+  #queue{display:none}
+  .jobcard{animation:fadein .3s; padding:16px 18px}
+  .jobcard .jobhead{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .jobcard .jtitle{font-weight:600; font-size:.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0}
+  .jobcard .jstatus{font-size:.75rem; color:var(--muted); white-space:nowrap; flex-shrink:0}
+  .jobcard .jright{display:flex; align-items:center; gap:8px; flex-shrink:0}
+  .jcancel{background:transparent; border:1px solid var(--border); color:var(--muted); border-radius:8px;
+           width:26px; height:26px; padding:0; line-height:1; cursor:pointer; font-size:.85rem; transition:.15s; font-family:inherit}
+  .jcancel:hover{border-color:var(--err); color:var(--err)}
+  .jobcard .steps{margin-top:12px}
+  .jobcard[data-st="waiting"]{opacity:.75}
+  .jobcard[data-st="done"] .jobhead .jstatus{color:var(--ok)}
+  .steps{display:flex; flex-direction:column; gap:10px; margin-top:6px}
+  .step{display:flex; align-items:center; gap:10px; color:var(--muted); font-size:.9rem}
+  .step .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.7rem;flex-shrink:0}
+  .step.on{color:var(--text)}
+  .step.on .dot{border-color:var(--accent)}
+  .step.on .dot::after{content:''; width:9px;height:9px;border-radius:50%;background:var(--accent); animation:pulse 1s infinite}
+  .step.done{color:var(--ok)}
+  .step.done .dot{border-color:var(--ok); color:var(--ok)}
+  .step.done .dot::after{content:'✓'}
+  @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+  .errbox{background:rgba(248,113,113,.1); border:1px solid rgba(248,113,113,.4); color:#fca5a5;
+          border-radius:10px; padding:12px 14px; font-size:.9rem; margin-top:12px; display:none}
+  .okbox{background:rgba(52,211,153,.1); border:1px solid rgba(52,211,153,.35); color:#6ee7b7;
+         border-radius:10px; padding:12px 14px; font-size:.9rem; margin-top:12px; display:none}
+  /* lista */
+  .listhead{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:26px 0 12px}
+  .listhead h2{font-size:1.05rem}
+  .listhead .cnt{color:var(--muted); font-weight:400; font-size:.85rem}
+  #search{max-width:260px}
+  .item{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px 18px; margin-bottom:12px; animation:fadein .3s}
+  @keyframes fadein{from{opacity:0; transform:translateY(-4px)} to{opacity:1}}
+  .item.new{border-color:var(--accent)}
+  .ihead{display:flex; justify-content:space-between; gap:10px; align-items:flex-start}
+  .ititle{font-weight:600; font-size:.95rem; line-height:1.35}
+  .ititle a{color:var(--text); text-decoration:none}
+  .ititle a:hover{color:var(--accent)}
+  .imeta{color:var(--muted); font-size:.78rem; margin-top:4px; display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .tag{background:var(--chip); border:1px solid var(--border); border-radius:999px; padding:2px 10px; font-size:.72rem}
+  .iresult{margin-top:12px; font-size:.92rem; line-height:1.55; color:#cdd4e3; overflow:hidden; position:relative}
+  .iresult.clamp{max-height:132px}
+  .iresult.clamp::after{content:''; position:absolute; bottom:0; left:0; right:0; height:48px;
+                        background:linear-gradient(transparent,var(--panel))}
+  .iresult strong{color:#fff}
+  .iresult ul,.iresult ol{margin:6px 0 6px 22px}
+  .iresult li{margin:3px 0}
+  .iresult p{margin:6px 0}
+  .iresult h4{margin:10px 0 4px; color:#fff; font-size:.95rem}
+  .iactions{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+  .empty{text-align:center; color:var(--muted); padding:40px 20px; font-size:.92rem}
+  /* modal / setup */
+  .overlay{position:fixed; inset:0; background:rgba(5,7,12,.75); display:none; align-items:flex-start; justify-content:center; z-index:50; padding:30px 16px; overflow-y:auto}
+  .overlay.show{display:flex}
+  .modal{background:var(--panel); border:1px solid var(--border); border-radius:18px; padding:26px; max-width:560px; width:100%}
+  .modal h2{font-size:1.15rem; margin-bottom:4px}
+  .modal .sub{margin-bottom:16px}
+  .guide{background:var(--panel2); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin:14px 0; font-size:.88rem; line-height:1.6; color:#cdd4e3}
+  .guide b{color:#fff}
+  .guide a{color:var(--accent)}
+  .rowgap{margin-top:14px}
+  .mini{color:var(--muted); font-size:.78rem; margin-top:8px; line-height:1.5}
+  .modelrow{display:none}
+  select{width:100%; background:var(--panel2); border:1px solid var(--border); border-radius:10px; color:var(--text); padding:11px 14px; font-size:.9rem; font-family:inherit; outline:none}
+  /* colecții */
+  .sugbox{background:linear-gradient(90deg,rgba(34,211,238,.08),rgba(167,139,250,.08)); border:1px solid var(--accent);
+          border-radius:12px; padding:14px 16px; margin-top:14px; display:none}
+  .sugbox .sq{font-size:.95rem; margin-bottom:10px; line-height:1.5}
+  .sugbox .sq b{color:var(--accent)}
+  .sugrow{display:flex; gap:8px; flex-wrap:wrap}
+  .collbar{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px}
+  .collbar .chip{padding:7px 13px; font-size:.8rem}
+  .colltag{background:linear-gradient(90deg,rgba(34,211,238,.15),rgba(167,139,250,.15)); border:1px solid rgba(34,211,238,.4);
+           border-radius:999px; padding:2px 10px; font-size:.72rem; color:#a5f3fc}
+  .chooser-list{display:flex; flex-direction:column; gap:8px; margin:14px 0; max-height:220px; overflow-y:auto}
+  .chooser-opt{background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:11px 14px;
+               cursor:pointer; font-size:.9rem; transition:.15s; display:flex; justify-content:space-between}
+  .chooser-opt:hover{border-color:var(--accent)}
+  .chooser-opt .c{color:var(--muted); font-size:.8rem}
+  @media(max-width:600px){ .listhead{flex-direction:column; align-items:stretch} #search{max-width:none} }
+  /* idei / căsuțe de bifat / taburi */
+  .ititle .tico{ margin-right:6px }
+  #ideaMode textarea{ min-height:120px }
+  .iresult li.todo{ list-style:none; margin-left:-18px }
+  .iresult li.todo label{ display:flex; align-items:flex-start; gap:8px; cursor:pointer }
+  .iresult li.todo input[type=checkbox]{ accent-color:var(--accent); width:16px; height:16px; margin-top:3px; flex-shrink:0; cursor:pointer }
+  .iresult li.todo label:has(input:checked){ color:var(--muted); text-decoration:line-through }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="ic">🎬</div>
+      <div>
+        <h1>TikTok <span>Extractor</span></h1>
+        <div class="sub" id="subline">Lipește linkul, AI-ul extrage informațiile</div>
+      </div>
+    </div>
+    <button class="gear" onclick="openSettings()">⚙️ Setări</button>
+  </header>
+
+  <!-- Formular: clip TikTok sau idee rapidă -->
+  <div class="card" id="formCard">
+    <div class="chips" id="modeTabs">
+      <div class="chip active" id="modeTabClip" onclick="setMode('clip')">🎬 Clip / 🖼️ Poze TikTok</div>
+      <div class="chip" id="modeTabIdea" onclick="setMode('idea')">💡 Idee rapidă</div>
+    </div>
+
+    <div id="clipMode">
+      <div class="chips" id="clipSubTabs" style="margin-bottom:14px">
+        <div class="chip active" id="subTabOne" onclick="setClipSub('one')">🔗 Un link</div>
+        <div class="chip" id="subTabMany" onclick="setClipSub('many')">📋 Mai multe linkuri</div>
+        <div class="chip" id="subTabColl" onclick="setClipSub('collection')">📥 Import colecție TikTok</div>
+      </div>
+
+      <div id="clipOne">
+        <label for="url">Link TikTok <span style="opacity:.6;font-weight:normal">(clip video sau postare cu poze)</span></label>
+        <input type="text" id="url" placeholder="https://www.tiktok.com/@... (clip sau /photo/ cu poze)" autocomplete="off">
+      </div>
+
+      <div id="clipMany" style="display:none">
+        <label for="bulkUrls">Linkuri TikTok <span style="opacity:.6;font-weight:normal">(câte unul pe fiecare rând)</span></label>
+        <textarea id="bulkUrls" placeholder="https://www.tiktok.com/@.../video/1&#10;https://www.tiktok.com/@.../video/2&#10;https://www.tiktok.com/@.../video/3" style="min-height:120px" oninput="updateBulkCount()"></textarea>
+        <div class="mini" id="bulkCount" style="margin-top:6px"></div>
+      </div>
+
+      <div id="clipColl" style="display:none">
+        <label for="collUrl">Link colecție TikTok <span style="opacity:.6;font-weight:normal">(o colecție PUBLICĂ)</span></label>
+        <input type="text" id="collUrl" placeholder="https://www.tiktok.com/@.../collection/..." autocomplete="off">
+        <div class="mini" id="collHint" style="margin-top:6px">Lipește linkul unei colecții publice de pe TikTok. Îți arăt câte clipuri are, apoi le imporți pe toate — fiecare intră automat în colecția cu numele de pe TikTok.</div>
+        <div id="collPreview" style="display:none;margin-top:12px"></div>
+      </div>
+
+      <div style="margin-top:16px">
+        <label>Ce să fac cu clipul?</label>
+        <div class="chips" id="chips"></div>
+        <textarea id="custom" placeholder="…sau scrie tu aici exact ce vrei să fac cu clipul (poți combina cu un buton de mai sus)"></textarea>
+      </div>
+
+      <button class="btn" id="go" onclick="analyze()">✨ Analizează clipul</button>
+    </div>
+
+    <div id="ideaMode" style="display:none">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px">
+        <label for="ideaText" style="margin-bottom:0">Ideea ta</label>
+        <button type="button" class="mic" id="ideaMic" style="display:none" onclick="toggleDictare()">
+          <span class="dotmic"></span><span id="ideaMicLabel">🎤 Dictează</span>
+        </button>
+      </div>
+      <textarea id="ideaText" placeholder="Scrie ideea aici, oricât de dezordonat — o salvezi instant sau o dai la AI…"></textarea>
+      <div style="display:flex; gap:10px; margin-top:14px">
+        <button class="btn2" id="ideaQuick" style="flex:1; padding:14px; font-size:.95rem; border-radius:12px" onclick="saveIdea(false)">⚡ Salvează rapid</button>
+        <button class="btn" id="ideaAI" style="flex:1; margin-top:0" onclick="saveIdea(true)">✨ Salvează cu AI</button>
+      </div>
+      <div class="okbox" id="ideaOk"></div>
+    </div>
+
+    <div class="errbox" id="err"></div>
+  </div>
+
+  <!-- Coadă de joburi (unul câte unul; poți pune câte vrei) -->
+  <div id="queue"></div>
+
+  <!-- Lista -->
+  <div class="listhead">
+    <h2>📚 Notițele tale <span class="cnt" id="cnt"></span></h2>
+    <input type="text" id="search" placeholder="🔍 Caută în notițe…" oninput="renderList()">
+  </div>
+  <div class="collbar" id="collbar"></div>
+  <div id="list"></div>
+</div>
+
+<!-- Alegere colecție (pentru mutarea unei notițe) -->
+<div class="overlay" id="chooserOverlay">
+  <div class="modal">
+    <h2>🗂 Alege colecția</h2>
+    <div class="sub">În ce colecție pui această notiță?</div>
+    <div class="chooser-list" id="chooserList"></div>
+    <label for="newColl">…sau creează o colecție nouă</label>
+    <input type="text" id="newColl" placeholder="ex: Investiții, Rețete, Fitness…">
+    <button class="btn" onclick="chooserCreate()">➕ Creează și adaugă aici</button>
+    <div class="sugrow" style="margin-top:10px">
+      <button class="btn2" onclick="chooserAssign('')">Scoate din orice colecție</button>
+      <button class="btn2" onclick="closeChooser()">Anulează</button>
+    </div>
+  </div>
+</div>
+
+<!-- Setări / prima configurare -->
+<div class="overlay" id="setupOverlay">
+  <div class="modal">
+    <h2 id="setupTitle">Bine ai venit! 👋</h2>
+    <div class="sub" id="setupSub">Un singur pas și aplicația e gata: cheia AI gratuită de la Google.</div>
+    <div class="guide" id="setupGuide">
+      <b>Cum obții cheia gratuită (2 minute, fără card):</b><br>
+      1. Intră pe <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a><br>
+      2. Conectează-te cu contul tău Google (Gmail)<br>
+      3. Apasă <b>„Create API key"</b><br>
+      4. Copiază cheia (începe cu <b>AIza…</b>) și lipește-o mai jos
+    </div>
+    <label for="apikey">Cheia API Gemini</label>
+    <input type="password" id="apikey" placeholder="AIza…" autocomplete="off">
+    <div class="rowgap modelrow" id="modelRow">
+      <label for="modelSel">Model AI folosit</label>
+      <select id="modelSel"></select>
+      <div class="mini">Aplicația a ales automat cel mai bun model gratuit. Schimbă doar dacă știi ce faci.</div>
+    </div>
+    <button class="btn" id="saveKeyBtn" onclick="saveKey()">Salvează și verifică</button>
+    <div class="errbox" id="kerr"></div>
+    <div class="okbox" id="kok"></div>
+    <div class="mini">Cheia rămâne doar pe calculatorul tău (folderul „date"). Limita gratuită Google: ~1.500 de clipuri pe zi.</div>
+  </div>
+</div>
+
+<script>
+const PRESETS = [
+  {label:"💡 Idei principale + explicații", prompt:"Scoate-mi ideile principale din clip și dă-mi informații detaliate despre fiecare idee."},
+  {label:"📝 Transcriere completă", prompt:"Transcrie complet tot ce se spune în clip, cuvânt cu cuvânt. Include și textele importante care apar scrise pe ecran."},
+  {label:"⚡ Rezumat scurt", prompt:"Fă-mi un rezumat scurt și clar al clipului, în 3-5 propoziții."},
+  {label:"📋 Pași / rețetă / instrucțiuni", prompt:"Extrage toți pașii / instrucțiunile / rețeta din clip, ca listă numerotată, cu detalii pentru fiecare pas."}
+];
+let selectedPreset = 0;
+let itemsCache = [];
+let hasKey = false;
+let collections = [];      // [{name, count}]
+let uncategorized = 0;
+let activeColl = '__all';  // '__all' | '__none' | numele colecției
+let chooserItemId = null;
+let mode = 'clip';         // 'clip' | 'idea'
+let editingId = null;      // id-ul notiței aflate în editare
+
+// ---------- helperi ----------
+const $ = id => document.getElementById(id);
+function esc(s){ const d=document.createElement('div'); d.textContent=s??''; return d.innerHTML; }
+function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
+// escapare pt un string pus în onclick="fn('...')": întâi nivelul JS (\ și '), apoi nivelul atribut HTML (& < > ")
+function jsArg(s){ return escAttr(String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
+function md(s){
+  let h = esc(s);
+  h = h.replace(/^#{1,4}\s*(.+)$/gm, '<h4>$1</h4>');
+  h = h.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  // liste (inclusiv căsuțe de bifat „- [ ] ")
+  const lines = h.split('\n'); let out=[], inUl=false, inOl=false, cb=0;
+  const closeAll = ()=>{ if(inUl){out.push('</ul>');inUl=false} if(inOl){out.push('</ol>');inOl=false} };
+  for(const ln of lines){
+    const todo = ln.match(/^\s*[-*•]\s+\[( |x|X)\]\s+(.*)$/);
+    if(todo){
+      if(inOl){out.push('</ol>');inOl=false} if(!inUl){out.push('<ul>');inUl=true}
+      const checked = todo[1].toLowerCase()==='x';
+      out.push('<li class="todo"><label><input type="checkbox" data-idx="'+cb+'"'+(checked?' checked':'')+'> '+todo[2]+'</label></li>');
+      cb++;
+    }
+    else if(/^\s*[-*•]\s+/.test(ln)){ if(inOl){out.push('</ol>');inOl=false} if(!inUl){out.push('<ul>');inUl=true} out.push('<li>'+ln.replace(/^\s*[-*•]\s+/,'')+'</li>'); }
+    else if(/^\s*\d+[.)]\s+/.test(ln)){ if(inUl){out.push('</ul>');inUl=false} if(!inOl){out.push('<ol>');inOl=true} out.push('<li>'+ln.replace(/^\s*\d+[.)]\s+/,'')+'</li>'); }
+    else if(ln.trim()===''){ closeAll(); }
+    else { closeAll(); out.push('<p>'+ln+'</p>'); }
+  }
+  closeAll();
+  return out.join('');
+}
+function fmtDate(iso){
+  try{ return new Date(iso).toLocaleString('ro-RO',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+  catch(e){ return ''; }
+}
+async function api(path, opts){ const r = await fetch(path, opts); return {ok:r.ok, data: await r.json().catch(()=>({}))}; }
+
+// ---------- chips ----------
+function renderChips(){
+  $('chips').innerHTML = PRESETS.map((p,i)=>
+    `<div class="chip ${i===selectedPreset?'active':''}" onclick="pickChip(${i})">${p.label}</div>`).join('');
+}
+function pickChip(i){ selectedPreset = (selectedPreset===i) ? -1 : i; renderChips(); }
+
+// ---------- mod: clip / idee ----------
+function setMode(m){
+  mode = m;
+  if(m!=='idea' && dictareOn && recognition) recognition.stop();  // pleci de pe idee → oprește microfonul
+  $('modeTabClip').classList.toggle('active', m==='clip');
+  $('modeTabIdea').classList.toggle('active', m==='idea');
+  $('clipMode').style.display = m==='clip' ? 'block' : 'none';
+  $('ideaMode').style.display = m==='idea' ? 'block' : 'none';
+  $('err').style.display='none';
+}
+
+// ---------- sub-mod clip: un link / mai multe linkuri (bulk) / import colecție ----------
+let clipSub = 'one';    // 'one' | 'many' | 'collection'
+function setClipSub(s){
+  clipSub = s;
+  $('subTabOne').classList.toggle('active', s==='one');
+  $('subTabMany').classList.toggle('active', s==='many');
+  $('subTabColl').classList.toggle('active', s==='collection');
+  $('clipOne').style.display = s==='one' ? 'block' : 'none';
+  $('clipMany').style.display = s==='many' ? 'block' : 'none';
+  $('clipColl').style.display = s==='collection' ? 'block' : 'none';
+  $('go').textContent = s==='many' ? '✨ Analizează toate'
+                      : s==='collection' ? '🔍 Găsește clipurile'
+                      : '✨ Analizează clipul';
+  $('err').style.display='none';
+  if(s!=='collection'){ collFound=null; $('collPreview').style.display='none'; }
+  updateBulkCount();
+}
+// linkurile valide din caseta bulk, fără duplicate, în ordinea lipirii
+function parseBulkUrls(){
+  const seen = new Set(), out = [];
+  for(const line of $('bulkUrls').value.split('\n')){
+    const u = line.trim();
+    if(/^https?:\/\//i.test(u) && !seen.has(u)){ seen.add(u); out.push(u); }
+  }
+  return out;
+}
+// „1 link", „2 linkuri", dar „20 de linkuri" (regula 20+ din română)
+function nrLinkuri(n){ return n + (n===1 ? ' link' : (n>=20 ? ' de linkuri' : ' linkuri')); }
+function nrClipuri(n){ return n + (n===1 ? ' clip' : (n>=20 ? ' de clipuri' : ' clipuri')); }
+function updateBulkCount(){
+  if(clipSub!=='many') return;
+  const n = parseBulkUrls().length;
+  let msg;
+  if(!n){ msg = 'Lipește câte un link pe fiecare rând. Se procesează pe rând, unul câte unul.'; }
+  else if(n>50){ msg = `⚠️ ${nrLinkuri(n)} — pot analiza maxim 50 pe lot. Scoate ${nrLinkuri(n-50)} sau pune-le în lotul următor.`; }
+  else { msg = `📥 ${nrLinkuri(n)} gata de analizat · se pun automat în colecții (poți schimba oricare din listă)`; }
+  $('bulkCount').textContent = msg;
+}
+
+// ---------- analiză / joburi: COADĂ (unul câte unul) ----------
+let queue = [];         // joburile puse la rând
+let qseq = 0;           // id incremental pentru fiecare intrare din coadă
+let chooserQid = null;  // ce card din coadă a deschis modalul de colecție (dacă e cazul)
+
+function shortTitle(s){ s=(s||'').trim(); return s.length>44 ? s.slice(0,44)+'…' : s; }
+function findJob(qid){ return queue.find(j=>j.qid===qid); }
+function stepIdx(stage){
+  if(stage==='incarcare') return 1;
+  if(stage==='analiza' || stage==='colectie') return 2;
+  return 0; // pregatire, instalare, descarcare
+}
+
+// pune un job la coadă și pornește motorul (dacă nu rulează deja unul)
+function makeJob(kind, payload, title, opts){
+  opts = opts || {};
+  return {qid:++qseq, kind, payload, title, status:'waiting', auto:!!opts.auto, forceColl:opts.forceColl||null,
+          stage:'', detail:'', error:'', itemId:null, sug:null, sugState:null, sugMsg:''};
+}
+function enqueue(kind, payload, title, opts){
+  queue.push(makeJob(kind, payload, title, opts));
+  renderQueue();
+  pumpQueue();
+}
+// pune mai multe joburi deodată (bulk): UN singur render + un singur pumpQueue la final
+function enqueueMany(list){
+  for(const j of list) queue.push(makeJob(j.kind, j.payload, j.title, j.opts));
+  renderQueue();
+  pumpQueue();
+}
+function pumpQueue(){
+  if(queue.some(j=>j.status==='running')) return;   // un singur job odată
+  const next = queue.find(j=>j.status==='waiting');
+  if(next) runJob(next);
+}
+async function runJob(item){
+  item.status='running'; item.stage='pregatire'; item.detail='Pornesc…'; item.error='';
+  renderQueue();
+  const endpoint = item.kind==='clip' ? '/api/analyze' : '/api/idea';
+  let res;
+  try{
+    res = await api(endpoint, {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(item.payload)});
+  }catch(e){ item.status='error'; item.error='Aplicația nu răspunde. Reîncarcă pagina.'; renderQueue(); pumpQueue(); return; }
+  if(!res.ok){ item.status='error'; item.error=res.data.error||'Eroare necunoscută.'; renderQueue(); pumpQueue(); return; }
+  item.jobId = res.data.jobId;
+  pollJob(item);
+}
+function pollJob(item){
+  let bad = 0;          // răspunsuri proaste consecutive (rețea căzută SAU job dispărut/404)
+  let done = false;     // gardă: dacă un tick a terminat jobul, ticks întârziate nu mai fac nimic
+  const h = setInterval(async ()=>{      // handle LOCAL — fiecare job își oprește doar propriul interval
+    if(done) return;
+    // oprește acest job (terminal) și trece la următorul din coadă
+    const finish = ()=>{ done=true; clearInterval(h); renderQueue(); pumpQueue(); };
+    try{
+      const res = await api('/api/job?id='+item.jobId);
+      if(done) return;                   // alt tick a terminat între timp
+      const job = (res.ok && res.data.job) ? res.data.job : null;
+      if(!job){                          // 404 / job inexistent / răspuns fără câmpul job
+        if(++bad >= 5){ item.status='error'; item.error='Jobul nu mai există (poate s-a repornit aplicația). Reîncarcă pagina.'; finish(); }
+        return;
+      }
+      bad = 0;
+      if(job.stage==='gata'){
+        done=true; clearInterval(h);
+        item.status='done';
+        item.itemId = res.data.item ? res.data.item.id : null;
+        const sug = (item.itemId && (job.sugType||job.sugName)) ? {type:job.sugType, name:job.sugName} : null;
+        // IEȘIRE DE SIGURANȚĂ: orice ar eșua la reîncărcare/asignare (server picat o clipă,
+        // instanță nouă care preia portul), `pumpQueue()` din `finally` PORNEȘTE tot următorul
+        // job → coada nu se blochează niciodată pe „în așteptare".
+        try{
+          if(item.auto){
+            // IMPORT COLECȚIE TIKTOK: backend-ul a pus deja notița în colecția forțată
+            // (fără apel AI de sugestie) → doar reîncărcăm listele și afișăm confirmarea.
+            if(item.forceColl){
+              item.sugState='answered'; item.sugMsg=`✅ Pusă în «${esc(item.forceColl)}».`;
+              renderQueue();
+              await loadItems(item.itemId);
+              await loadCollections();
+            } else
+            // BULK: punem automat în colecția sugerată, fără să întrebăm. Fiindcă lotul e
+            // secvențial, colecția creată acum e văzută de clipul următor → consistență.
+            if(sug && sug.name){
+              item.sugState='answered'; item.sugMsg=`✅ Pusă automat în «${esc(sug.name)}».`;
+              renderQueue();
+              await assignCollection(item.itemId, sug.name);   // creează/refolosește + reîncarcă listele
+            } else {
+              item.sugState='answered'; item.sugMsg='✅ Gata (fără colecție — o poți muta din listă).';
+              renderQueue();
+              await loadItems(item.itemId);
+              await loadCollections();
+            }
+            scheduleRemove(item.qid);
+          } else {
+            item.sug = sug;
+            item.sugState = item.sug ? 'open' : null;
+            renderQueue();
+            await loadItems(item.itemId);
+            await loadCollections();
+            if(!item.sug) scheduleRemove(item.qid);   // fără sugestie → cardul dispare singur
+          }
+        }catch(e){
+          renderQueue();   // nu blocăm lotul dacă o reîncărcare a eșuat; notița e deja salvată
+        }finally{
+          pumpQueue();     // trece ÎNTOTDEAUNA la următorul din coadă
+        }
+      } else if(job.stage==='eroare'){
+        item.status='error'; item.error=job.error||'Eroare necunoscută.'; finish();
+      } else {
+        item.stage = job.stage; item.detail = job.detail||'';
+        updateRunningCard(item);                  // update ușor, doar cardul care rulează
+      }
+    }catch(e){                           // eroare de rețea (serverul local nu răspunde deloc)
+      if(done) return;
+      if(++bad >= 5){ item.status='error'; item.error='Am pierdut legătura cu aplicația. Reîncarcă pagina.'; finish(); }
+    }
+  }, 1200);
+}
+function scheduleRemove(qid){
+  setTimeout(()=>{
+    const i = queue.findIndex(j=>j.qid===qid);
+    if(i>=0 && queue[i].status==='done'){ queue.splice(i,1); renderQueue(); }
+  }, 4500);
+}
+function dismissCard(qid){
+  const i = queue.findIndex(j=>j.qid===qid);
+  if(i>=0 && queue[i].status!=='running'){ queue.splice(i,1); renderQueue(); }
+}
+// scoate din coadă un job care ÎNCĂ AȘTEAPTĂ (nu a ajuns la AI). Cel care rulează nu poate fi anulat.
+function cancelJob(qid){
+  const i = queue.findIndex(j=>j.qid===qid);
+  if(i>=0 && queue[i].status==='waiting'){ queue.splice(i,1); renderQueue(); }
+}
+
+// ------- afișare coadă -------
+const STEP_ROWS = [['descarcare','Descarc de pe TikTok'],['incarcare','Trimit către AI'],['analiza','AI-ul analizează']];
+function statusBadge(it){
+  return it.status==='waiting' ? '⏳ în așteptare'
+       : it.status==='running' ? '⚙️ se lucrează…'
+       : it.status==='done'    ? '✅ gata'
+       : '⚠️ eroare';
+}
+function jobCardHTML(it){
+  const cancelBtn = it.status==='waiting'
+    ? `<button class="jcancel" title="Scoate din coadă" aria-label="Scoate din coadă" onclick="cancelJob(${it.qid})">✕</button>`
+    : '';
+  const head = `<div class="jobhead"><span class="jtitle">${it.kind==='clip'?'🎬':'💡'} ${esc(it.title)}</span>`
+    + `<span class="jright"><span class="jstatus">${statusBadge(it)}</span>${cancelBtn}</span></div>`;
+  let body='';
+  if(it.status==='waiting'){
+    body = `<div class="mini">⏳ Se așteaptă procesarea din față…</div>`;
+  } else if(it.status==='running'){
+    const idx = stepIdx(it.stage);
+    const rows = STEP_ROWS.map((s,i)=>{
+      if(it.kind==='idea' && i<2) return '';   // ideile n-au descărcare/încărcare
+      const cls = i<idx ? 'done' : i===idx ? 'on' : '';
+      return `<div class="step ${cls}"><div class="dot"></div><span>${s[1]}</span></div>`;
+    }).join('');
+    body = `<div class="steps">${rows}</div><div class="mini jdetail">${esc(it.detail)}</div>`;
+  } else if(it.status==='error'){
+    body = `<div class="errbox" style="display:block">⚠️ ${esc(it.error)}</div>`
+         + `<div class="sugrow" style="margin-top:10px"><button class="btn2" onclick="dismissCard(${it.qid})">Închide</button></div>`;
+  } else { // done
+    if(it.sugState==='open') body = sugCardHTML(it);
+    else if(it.sugState==='answered') body = `<div class="mini">${it.sugMsg||'✅ Gata.'}</div>`;
+    else body = `<div class="mini">✅ Gata! Notița a fost salvată.</div>`;
+  }
+  return `<div class="card jobcard" id="qc-${it.qid}" data-st="${it.status}">${head}${body}</div>`;
+}
+function sugCardHTML(it){
+  const name = it.sug.name||'';
+  const style = 'border-color:var(--accent);color:var(--accent)';
+  let text, mainBtn='';
+  if(it.sug.type==='existenta'){
+    text = `🤖 Pun notița în colecția existentă <b>«${esc(name)}»</b>?`;
+    mainBtn = `<button class="btn2" style="${style}" onclick="sugYes(${it.qid})">✔ Da, «${esc(name)}»</button>`;
+  } else if(it.sug.type==='noua'){
+    text = `🤖 Creez o colecție nouă <b>«${esc(name)}»</b> și pun notița acolo?`;
+    mainBtn = `<button class="btn2" style="${style}" onclick="sugYes(${it.qid})">✔ Da, creează «${esc(name)}»</button>`;
+  } else {
+    text = `🗂 În ce colecție pun notița?`;
+  }
+  return `<div class="sugbox" style="display:block"><div class="sq">${text}</div>`
+       + `<div class="sugrow">${mainBtn}`
+       + `<button class="btn2" onclick="sugChoose(${it.qid})">Aleg eu alta…</button>`
+       + `<button class="btn2" onclick="sugNo(${it.qid})">Fără colecție</button></div></div>`;
+}
+function renderQueue(){
+  const box = $('queue');
+  if(!queue.length){ box.style.display='none'; box.innerHTML=''; return; }
+  box.style.display='block';
+  box.innerHTML = queue.map(jobCardHTML).join('');
+}
+// update ușor doar pentru cardul care rulează (nu reconstruiește cardurile „gata" cu sugestii deschise)
+function updateRunningCard(it){
+  const card = $('qc-'+it.qid);
+  if(!card){ renderQueue(); return; }
+  const d = card.querySelector('.jdetail'); if(d) d.textContent = it.detail||'';
+  const idx = stepIdx(it.stage);
+  const els = card.querySelectorAll('.step');
+  if(it.kind==='idea'){
+    els.forEach(el=>{ if(el.className!=='step on') el.className='step on'; });
+  } else {
+    els.forEach((el,i)=>{ const cls='step '+(i<idx?'done':i===idx?'on':''); if(el.className!==cls) el.className=cls; });
+  }
+}
+
+// ------- răspuns la sugestia de colecție (per card) -------
+async function sugYes(qid){
+  const it = findJob(qid); if(!it || !it.sug || it.sugState!=='open') return;
+  const name = it.sug.name;
+  it.sugState='answered'; it.sugMsg=`✅ Pusă în «${esc(name)}».`;   // ascunde imediat → fără dublu-click
+  renderQueue(); scheduleRemove(qid);
+  await assignCollection(it.itemId, name);
+}
+function sugNo(qid){
+  const it = findJob(qid); if(!it) return;
+  it.sugState='answered'; it.sugMsg='✅ Notița a rămas fără colecție.';
+  renderQueue(); scheduleRemove(qid);
+}
+function sugChoose(qid){
+  const it = findJob(qid); if(!it) return;
+  openChooser(it.itemId, qid);
+}
+
+// construiește {prompt,label} din presetul ales + textul propriu (folosit de toate sub-modurile clip)
+function buildPromptLabel(){
+  const custom = $('custom').value.trim();
+  let prompt='', label='';
+  if(selectedPreset>=0){ prompt = PRESETS[selectedPreset].prompt; label = PRESETS[selectedPreset].label; }
+  if(custom){ prompt = prompt ? (prompt + ' În plus: ' + custom) : custom; label = label || '✍️ Cerință proprie'; }
+  return {prompt, label};
+}
+function analyze(){
+  $('err').style.display='none';
+  if(!hasKey){ openSettings(); return; }
+  if(clipSub==='collection'){ findCollection(); return; }
+
+  const {prompt, label} = buildPromptLabel();
+  if(!prompt){ showErr('err', clipSub==='many'
+    ? 'Alege un buton predefinit sau scrie ce vrei să fac cu clipurile.'
+    : 'Alege un buton predefinit sau scrie ce vrei să fac cu clipul.'); return; }
+
+  if(clipSub==='many'){
+    const urls = parseBulkUrls();
+    if(!urls.length){ showErr('err','Lipește cel puțin un link TikTok — câte unul pe fiecare rând.'); return; }
+    if(urls.length>50){ showErr('err',`Prea multe linkuri odată (${urls.length}). Maxim 50 pe lot — împarte-le în loturi mai mici.`); return; }
+    enqueueMany(urls.map(u => ({kind:'clip', payload:{url:u, prompt, label}, title:shortTitle(u), opts:{auto:true}})));
+    $('bulkUrls').value=''; updateBulkCount();   // golim ca să poți pune imediat următorul lot
+    return;
+  }
+
+  const url = $('url').value.trim();
+  if(!url){ showErr('err','Lipește mai întâi linkul clipului TikTok.'); return; }
+  enqueue('clip', {url, prompt, label}, shortTitle(url));
+  $('url').value=''; $('custom').value='';   // golim ca să poți pune imediat următorul
+}
+
+// ---------- import colecție TikTok ----------
+const IMPORT_BATCH = 100;   // câte clipuri NOI importăm dintr-un lot (restul le reiei mai târziu)
+let collFound = null;   // {name, urls} din ultima căutare (butonul „Găsește clipurile")
+// normalizează un link pentru comparație: doar host+cale, fără parametri/„/" final/majuscule
+// (așa un clip adăugat cu „?is_from_webapp=..." se potrivește cu linkul curat din colecție)
+function normUrl(u){
+  try{ const x=new URL(u); return (x.host+x.pathname).replace(/\/+$/,'').toLowerCase(); }
+  catch(e){ return (u||'').trim().toLowerCase(); }
+}
+// linkurile din colecție pe care NU le ai deja: dedup față de notițele salvate ȘI de coada în lucru
+// (clipurile waiting/running nu-s încă în itemsCache — fără asta, un reimport pe coadă plină le-ar dubla)
+function freshCollUrls(){
+  if(!collFound) return [];
+  const have = new Set(itemsCache.filter(it=>it.url).map(it=>normUrl(it.url)));
+  for(const j of queue){ if(j.kind==='clip' && j.payload && j.payload.url) have.add(normUrl(j.payload.url)); }
+  return collFound.urls.filter(u=>!have.has(normUrl(u)));
+}
+// reactivează butonul partajat #go; refă eticheta DOAR dacă userul e tot pe tabul colecție
+// (dacă a comutat între timp, setClipSub i-a pus deja eticheta corectă — n-o suprascriem)
+function restoreGoBtn(btn, old){ btn.disabled=false; if(clipSub==='collection') btn.textContent=old; }
+function cancelCollPreview(){ collFound=null; renderCollPreview(); }
+async function findCollection(){
+  const url = $('collUrl').value.trim();
+  if(!url){ showErr('err','Lipește mai întâi linkul colecției TikTok.'); return; }
+  collFound=null; $('collPreview').style.display='none';
+  const btn = $('go'), old = btn.textContent;
+  btn.disabled = true; btn.textContent = '⏳ Caut clipurile în colecție…';
+  let res;
+  try{
+    res = await api('/api/collection/list', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({url})});
+  }catch(e){
+    restoreGoBtn(btn, old);
+    showErr('err','Aplicația nu răspunde. Reîncarcă pagina.'); return;
+  }
+  restoreGoBtn(btn, old);
+  if(!res.ok){ showErr('err', (res.data && res.data.error) || 'Nu am putut citi colecția.'); return; }
+  collFound = {name: res.data.name || 'Colecție TikTok', urls: res.data.urls || []};
+  renderCollPreview();
+}
+function renderCollPreview(){
+  if(!collFound){ $('collPreview').style.display='none'; return; }
+  const total = collFound.urls.length;
+  const fresh = freshCollUrls();
+  const already = total - fresh.length;
+  const name = esc(collFound.name);
+
+  // rândul de sus: totalul real + câte ai deja
+  let head = `📥 Colecția <b>«${name}»</b> — ${nrClipuri(total)} în total`;
+  if(already>0) head += `, din care <b>${already}</b> deja la tine`;
+  head += '.';
+
+  const box = $('collPreview');
+  if(fresh.length===0){
+    box.innerHTML = `<div class="sugbox" style="display:block"><div class="sq">${head}</div>`
+      + `<div class="mini" style="margin-top:6px">✅ Le ai deja pe toate — nimic de importat.</div>`
+      + `<div class="sugrow" style="margin-top:10px"><button class="btn2" onclick="cancelCollPreview()">Închide</button></div></div>`;
+    box.style.display='block';
+    return;
+  }
+  const batch = Math.min(fresh.length, IMPORT_BATCH);
+  const rest = fresh.length - batch;
+  let sub;
+  if(rest>0){
+    sub = `<div class="mini" style="margin-top:6px">Import <b>${batch}</b> acum (un lot). Mai rămân ${rest} — reia importul mai târziu cu același link și sar automat peste cele deja adăugate. Se fac unul câte unul și consumă din limita gratuită AI pe zi.</div>`;
+  } else {
+    sub = `<div class="mini" style="margin-top:6px">${nrClipuri(fresh.length)} noi, fiecare AUTOMAT în colecția «${name}». Se fac unul câte unul.</div>`;
+  }
+  box.innerHTML = `<div class="sugbox" style="display:block"><div class="sq">${head}</div>${sub}`
+    + `<div class="sugrow" style="margin-top:10px">`
+    + `<button class="btn2" style="border-color:var(--accent);color:var(--accent)" onclick="importCollection()">✨ Importă ${batch}${rest>0?' (lot)':''}</button>`
+    + `<button class="btn2" onclick="cancelCollPreview()">Anulează</button></div></div>`;
+  box.style.display='block';
+}
+function importCollection(){
+  if(!collFound) return;
+  const {prompt, label} = buildPromptLabel();
+  if(!prompt){ showErr('err','Alege un buton predefinit sau scrie ce vrei să fac cu clipurile din colecție.'); return; }
+  const name = collFound.name;
+  const fresh = freshCollUrls().slice(0, IMPORT_BATCH);   // doar cele NOI, un singur lot
+  if(!fresh.length){ showErr('err','Le ai deja pe toate din această colecție.'); return; }
+  enqueueMany(fresh.map(u => ({
+    kind:'clip',
+    payload:{url:u, prompt, label, forceColl:name},
+    title:shortTitle(u),
+    opts:{auto:true, forceColl:name}
+  })));
+  collFound=null; $('collPreview').style.display='none'; $('collUrl').value='';   // gata de altă colecție
+}
+async function saveIdea(useAI){
+  $('err').style.display='none';
+  const text = $('ideaText').value.trim();
+  if(!text){ showErr('err','Scrie mai întâi ideea.'); return; }
+
+  if(!useAI){
+    const {ok, data} = await api('/api/idea', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({text, useAI:false})});
+    if(!ok){ showErr('err', data.error||'Eroare necunoscută.'); return; }
+    $('ideaText').value='';
+    const newId = data.item ? data.item.id : null;
+    await loadItems(newId);
+    await loadCollections();
+    const ob = $('ideaOk'); ob.textContent='✅ Idee salvată.'; ob.style.display='block';
+    setTimeout(()=>{ ob.style.display='none'; }, 2000);
+    return;
+  }
+
+  if(!hasKey){ openSettings(); return; }
+  enqueue('idea', {text, useAI:true}, shortTitle(text));
+  $('ideaText').value='';   // golim ca să poți pune imediat următoarea
+}
+function showErr(id,msg){ const e=$(id); e.textContent='⚠️ '+msg; e.style.display='block'; }
+
+// ---------- colecții ----------
+async function loadCollections(){
+  const {data} = await api('/api/collections');
+  collections = data.collections || [];
+  uncategorized = data.uncategorized || 0;
+  renderCollBar();
+}
+function renderCollBar(){
+  const total = itemsCache.length;
+  let h = `<div class="chip ${activeColl==='__all'?'active':''}" onclick="setColl('__all')">📚 Toate (${total})</div>`;
+  for(const c of collections){
+    h += `<div class="chip ${activeColl===c.name?'active':''}" onclick="setColl('${jsArg(c.name)}')">🗂 ${esc(c.name)} (${c.count})</div>`;
+  }
+  if(uncategorized>0 && collections.length>0){
+    h += `<div class="chip ${activeColl==='__none'?'active':''}" onclick="setColl('__none')">📥 Fără colecție (${uncategorized})</div>`;
+  }
+  $('collbar').innerHTML = h;
+}
+function setColl(name){ activeColl = name; renderCollBar(); renderList(); }
+
+async function assignCollection(itemId, name){
+  await api('/api/item/collection', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id:itemId, collection:name})});
+  await loadItems();
+  await loadCollections();
+}
+// modal de alegere (folosit atât din cardul din coadă, cât și din lista de notițe)
+function openChooser(itemId, qid){
+  chooserItemId = itemId;
+  chooserQid = (qid==null) ? null : qid;
+  $('newColl').value='';
+  $('chooserList').innerHTML = collections.length
+    ? collections.map(c=>`<div class="chooser-opt" onclick="chooserAssign('${jsArg(c.name)}')"><span>🗂 ${esc(c.name)}</span><span class="c">${c.count} notițe</span></div>`).join('')
+    : '<div class="mini">Nu ai încă nicio colecție — creează prima mai jos.</div>';
+  $('chooserOverlay').classList.add('show');
+}
+function closeChooser(){ $('chooserOverlay').classList.remove('show'); chooserItemId=null; chooserQid=null; }
+async function chooserAssign(name){
+  if(chooserItemId==null) return;
+  const id = chooserItemId, qid = chooserQid;
+  closeChooser();
+  await assignCollection(id, name);
+  // dacă alegerea a venit dintr-un card din coadă, îl marcăm ca rezolvat
+  if(qid!=null){
+    const it = findJob(qid);
+    if(it){
+      it.sugState='answered';
+      it.sugMsg = name ? `✅ Pusă în «${esc(name)}».` : '✅ Notița a rămas fără colecție.';
+      renderQueue(); scheduleRemove(qid);
+    }
+  }
+}
+async function chooserCreate(){
+  const name = $('newColl').value.trim();
+  if(!name){ $('newColl').focus(); return; }
+  await chooserAssign(name);
+}
+$('chooserOverlay').addEventListener('click', e=>{ if(e.target.id==='chooserOverlay') closeChooser(); });
+
+// ---------- listă ----------
+async function loadItems(highlightId){
+  const {data} = await api('/api/items');
+  itemsCache = Array.isArray(data)?data:[];
+  renderList(highlightId);
+}
+function renderList(highlightId){
+  const q = $('search').value.trim().toLowerCase();
+  let arr = itemsCache;
+  if(activeColl==='__none') arr = arr.filter(it => !it.collection);
+  else if(activeColl!=='__all') arr = arr.filter(it => it.collection===activeColl);
+  if(q) arr = arr.filter(it => ((it.title||'')+' '+(it.author||'')+' '+(it.result||'')+' '+(it.prompt||'')+' '+(it.url||'')+' '+(it.collection||'')).toLowerCase().includes(q));
+  $('cnt').textContent = arr.length ? `(${arr.length})` : '';
+  if(!arr.length){
+    const msg = q ? 'Nimic găsit pentru căutarea ta.'
+      : activeColl!=='__all' ? 'Nicio notiță în această colecție (încă).'
+      : 'Încă nu ai nimic salvat.<br>Lipește primul link TikTok sau scrie o idee rapidă mai sus. 🚀';
+    $('list').innerHTML = `<div class="empty">${msg}</div>`;
+    return;
+  }
+  $('list').innerHTML = arr.map(it => {
+    if(it.id===editingId){
+      return `
+    <div class="item" id="item-${it.id}">
+      <label for="editTitle-${it.id}">Titlu</label>
+      <input type="text" id="editTitle-${it.id}" value="${escAttr(it.title)}">
+      <div style="margin-top:12px"><label for="editBody-${it.id}">Conținut</label>
+      <textarea id="editBody-${it.id}" style="min-height:160px">${esc(it.result)}</textarea></div>
+      <div class="iactions">
+        <button class="btn2" onclick="saveEdit(${it.id})">💾 Salvează</button>
+        <button class="btn2" onclick="cancelEdit()">Anulează</button>
+      </div>
+    </div>`;
+    }
+    const icon = it.type==='foto' ? '🖼️' : (it.url ? '🎬' : '💡');
+    const openTitle = it.type==='foto' ? 'Deschide postarea pe TikTok' : 'Deschide clipul pe TikTok';
+    const titleHTML = it.url
+      ? `<a href="${escAttr(it.url)}" target="_blank" title="${openTitle}">${esc(it.title||'(fără titlu)')}</a>`
+      : esc(it.title||'(fără titlu)');
+    const structBtn = (it.label==='⚡ Salvare rapidă')
+      ? `<button class="btn2" onclick="structureItem(${it.id}, this)">✨ Structurează</button>` : '';
+    return `
+    <div class="item ${it.id===highlightId?'new':''}" id="item-${it.id}">
+      <div class="ihead">
+        <div>
+          <div class="ititle"><span class="tico">${icon}</span>${titleHTML}</div>
+          <div class="imeta">
+            ${it.collection?`<span class="colltag">🗂 ${esc(it.collection)}</span>`:''}
+            ${it.author?`<span>👤 ${esc(it.author)}</span>`:''}
+            <span>🕒 ${fmtDate(it.createdAt)}</span>
+            ${it.label?`<span class="tag">${esc(it.label)}</span>`:''}
+          </div>
+        </div>
+      </div>
+      <div class="iresult clamp" id="res-${it.id}">${md(it.result)}</div>
+      <div class="iactions">
+        <button class="btn2" onclick="toggleRes(${it.id}, this)">▼ Arată tot</button>
+        <button class="btn2" onclick="copyRes(${it.id}, this)">📋 Copiază</button>
+        <button class="btn2" onclick="editItem(${it.id})">✏️ Editează</button>
+        ${structBtn}
+        <button class="btn2" onclick="developItem(${it.id}, this)">💡 Dezvoltă</button>
+        <button class="btn2" onclick="openChooser(${it.id})">🗂 ${it.collection?'Mută':'Pune în colecție'}</button>
+        <button class="btn2 danger" onclick="delItem(${it.id})">🗑 Șterge</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleRes(id, btn){
+  const el = $('res-'+id);
+  const clamped = el.classList.toggle('clamp');
+  btn.textContent = clamped ? '▼ Arată tot' : '▲ Restrânge';
+}
+async function copyRes(id, btn){
+  const it = itemsCache.find(x=>x.id===id); if(!it) return;
+  try{ await navigator.clipboard.writeText(it.result); btn.textContent='✅ Copiat!'; }
+  catch(e){
+    const ta=document.createElement('textarea'); ta.value=it.result; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); ta.remove(); btn.textContent='✅ Copiat!';
+  }
+  setTimeout(()=>btn.textContent='📋 Copiază', 1600);
+}
+async function delItem(id){
+  if(!confirm('Sigur ștergi această notiță?')) return;
+  await api('/api/items?id='+id, {method:'DELETE'});
+  await loadItems();
+  await loadCollections();
+}
+function updateItemCache(item){
+  if(!item) return;
+  const i = itemsCache.findIndex(x=>x.id===item.id);
+  if(i>=0) itemsCache[i]=item; else itemsCache.unshift(item);
+}
+function editItem(id){ editingId = id; renderList(); const el=$('editTitle-'+id); if(el){ el.focus(); } }
+function cancelEdit(){ editingId = null; renderList(); }
+async function saveEdit(id){
+  const t = $('editTitle-'+id), b = $('editBody-'+id);
+  if(!t || !b) return;
+  const {ok, data} = await api('/api/item/update', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id, title:t.value, result:b.value})});
+  if(!ok){ alert(data.error||'Nu am putut salva notița.'); return; }
+  updateItemCache(data.item);
+  editingId = null;
+  renderList();
+}
+async function developItem(id, btn){
+  btn.disabled = true; const old = btn.textContent; btn.textContent = '…lucrez';
+  const {ok, data} = await api('/api/item/develop', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id})});
+  if(!ok){ btn.disabled=false; btn.textContent=old; alert(data.error||'Nu am putut dezvolta notița.'); return; }
+  updateItemCache(data.item);
+  renderList();
+}
+async function structureItem(id, btn){
+  btn.disabled = true; const old = btn.textContent; btn.textContent = '…lucrez';
+  const {ok, data} = await api('/api/item/structure', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id})});
+  if(!ok){ btn.disabled=false; btn.textContent=old; alert(data.error||'Nu am putut structura notița.'); return; }
+  updateItemCache(data.item);
+  renderList();
+}
+function toggleCheckbox(text, targetIdx, checked){
+  const lines = (text||'').split('\n'); let idx=0;
+  for(let i=0;i<lines.length;i++){
+    const m = lines[i].match(/^(\s*[-*•]\s+\[)( |x|X)(\]\s+.*)$/);
+    if(m){
+      if(idx===targetIdx){ lines[i] = m[1] + (checked?'x':' ') + m[3]; break; }
+      idx++;
+    }
+  }
+  return lines.join('\n');
+}
+async function onListChange(e){
+  const cb = e.target;
+  if(!cb || cb.type!=='checkbox' || cb.getAttribute('data-idx')===null) return;
+  const card = cb.closest('.item'); if(!card) return;
+  const id = parseInt(card.id.replace('item-',''),10);
+  const idx = parseInt(cb.getAttribute('data-idx'),10);
+  const it = itemsCache.find(x=>x.id===id); if(!it) return;
+  const newResult = toggleCheckbox(it.result, idx, cb.checked);
+  it.result = newResult;
+  await api('/api/item/update', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id, title:it.title, result:newResult})});
+}
+$('list').addEventListener('change', onListChange);
+
+// ---------- setări ----------
+function openSettings(){
+  $('setupTitle').textContent = hasKey ? 'Setări' : 'Bine ai venit! 👋';
+  $('setupSub').textContent = hasKey ? 'Poți schimba cheia API sau modelul AI.' :
+      'Un singur pas și aplicația e gata: cheia AI gratuită de la Google.';
+  $('kerr').style.display='none'; $('kok').style.display='none';
+  $('setupOverlay').classList.add('show');
+}
+function closeSettings(){ if(hasKey) $('setupOverlay').classList.remove('show'); }
+$('setupOverlay').addEventListener('click', e=>{ if(e.target.id==='setupOverlay') closeSettings(); });
+
+async function saveKey(){
+  $('kerr').style.display='none'; $('kok').style.display='none';
+  const key = $('apikey').value.trim();
+  const modelSel = $('modelSel');
+  const chosen = ($('modelRow').style.display!=='none' && modelSel.value) ? modelSel.value : '';
+  if(!key){ showErr('kerr','Lipește cheia API mai întâi.'); return; }
+  $('saveKeyBtn').disabled = true; $('saveKeyBtn').textContent='Verific cheia…';
+  const {ok, data} = await api('/api/config', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({apiKey:key, model:chosen})});
+  $('saveKeyBtn').disabled = false; $('saveKeyBtn').textContent='Salvează și verifică';
+  if(!ok){ showErr('kerr', data.error||'Cheia nu a putut fi verificată.'); return; }
+  hasKey = true;
+  $('kok').textContent = '✅ Totul e gata! Model AI folosit: ' + data.model;
+  $('kok').style.display='block';
+  if(Array.isArray(data.models) && data.models.length){
+    $('modelRow').style.display='block';
+    $('modelSel').innerHTML = data.models.map(m=>`<option ${m===data.model?'selected':''}>${esc(m)}</option>`).join('');
+  }
+  setTimeout(()=>{ $('setupOverlay').classList.remove('show'); }, 1400);
+}
+
+// ---------- pornire ----------
+// ---------- dictare vocală (Web Speech API — doar Chrome/Edge) ----------
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;   // instanța activă de recunoaștere
+let dictareOn = false;    // înregistrează chiar acum?
+
+function setupDictare(){
+  // fără suport (ex: Firefox) → butonul rămâne ascuns, aplicația merge normal
+  if(SpeechRec) $('ideaMic').style.display = 'inline-flex';
+}
+
+function toggleDictare(){
+  if(!SpeechRec) return;
+  if(recognition){ recognition.stop(); return; }  // deja activă (pornește sau înregistrează) → oprește; blochează și dublu-click-ul
+
+  recognition = new SpeechRec();   // marcată imediat ca „activă", ca un al doilea click rapid să nu creeze a doua instanță
+  recognition.lang = 'ro-RO';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  let baza = '';   // ce era deja scris în textarea înainte să pornim
+
+  recognition.onstart = ()=>{
+    dictareOn = true;
+    baza = $('ideaText').value.trim();
+    $('ideaMic').classList.add('rec');
+    $('ideaMicLabel').textContent = 'Ascult… (apasă să oprești)';
+    $('err').style.display = 'none';
+  };
+  recognition.onresult = (e)=>{
+    // e.results e cumulativ pe toată sesiunea — reconstruim tot ca să nu pierdem nimic
+    let sesiune = '';
+    for(let i=0; i<e.results.length; i++) sesiune += e.results[i][0].transcript;
+    sesiune = sesiune.trim();
+    $('ideaText').value = baza ? (baza + ' ' + sesiune) : sesiune;
+  };
+  recognition.onerror = (e)=>{
+    let msg = '';
+    if(e.error==='not-allowed' || e.error==='service-not-allowed')
+      msg = 'Nu am acces la microfon. Permite accesul din bara browserului, apoi încearcă din nou.';
+    else if(e.error==='audio-capture')
+      msg = 'Nu găsesc niciun microfon conectat.';
+    else if(e.error==='network')
+      msg = 'Dictarea are nevoie de internet (procesarea se face în cloud). Verifică conexiunea.';
+    else if(e.error==='no-speech' || e.error==='aborted')
+      msg = '';   // nu am auzit nimic / oprire manuală — nu-i o eroare de arătat
+    else
+      msg = 'Dictarea nu a mers (' + e.error + '). Încearcă din nou.';
+    if(msg) showErr('err', msg);
+  };
+  recognition.onend = ()=>{
+    dictareOn = false;
+    $('ideaMic').classList.remove('rec');
+    $('ideaMicLabel').textContent = '🎤 Dictează';
+    recognition = null;
+  };
+
+  try{ recognition.start(); }
+  catch(err){ recognition = null; }   // n-a pornit → eliberăm ca butonul să rămână funcțional
+}
+
+(async function init(){
+  renderChips();
+  setupDictare();
+  const {data} = await api('/api/state');
+  hasKey = !!data.hasKey;
+  if(data.version) $('subline').textContent += ' • v' + data.version;
+  if(!hasKey) openSettings();
+  await loadItems();
+  await loadCollections();
+})();
+</script>
+</body>
+</html>
